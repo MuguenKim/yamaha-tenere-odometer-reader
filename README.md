@@ -6,7 +6,7 @@ Check the mileage of a used Yamaha Ténéré 700 World Raid by reading its odome
 
 **Try it on your Yamaha.** The reader has only been tested on a **2022 Ténéré 700 World Raid** using a Mac. Other Yamaha models with a compatible CCU are expected to work and still need testing. Please share your model, year, operating system, and result in an issue. Keep your QR code and vehicle identifiers private.
 
-Download the reader for your system from GitHub **Releases** when the first build is available. The desktop packages bundle Python and the reader’s dependencies.
+Download the reader for your system from [GitHub Releases](https://github.com/MuguenKim/yamaha-tenere-odometer-reader/releases/latest). The desktop packages bundle Python and the reader’s dependencies.
 
 | Platform | Open |
 | --- | --- |
