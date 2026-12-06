@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock, patch
 
 from dashboard.captures import TelemetryStream
 from dashboard.server import sensor_sample
-from tenere_odo import find_ccu
+from reader.cli import find_ccu
 
 
 def packet(odometer):
@@ -26,7 +26,7 @@ class DashboardTests(unittest.TestCase):
 
 
 class DiscoveryTests(unittest.IsolatedAsyncioTestCase):
-    @patch('tenere_odo.BleakScanner.discover', new_callable=AsyncMock)
+    @patch('reader.cli.BleakScanner.discover', new_callable=AsyncMock)
     async def test_discovers_only_the_labelled_ccu(self, discover):
         bike = SimpleNamespace(name=None)
         discover.return_value = {

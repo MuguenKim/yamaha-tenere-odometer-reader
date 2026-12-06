@@ -10,8 +10,8 @@ from pathlib import Path
 
 from .captures import TelemetryStream, frames
 from bleak import BleakClient
-from read_odo import TX, authentication, send_authentication
-from tenere_odo import find_ccu, valid_code
+from reader.bluetooth import TX, authentication, send_authentication
+from reader.cli import find_ccu, valid_code
 
 ROOT = Path(__file__).resolve().parent
 LIVE = {'status': 'Connecting', 'metrics': {}, 'updated': None}

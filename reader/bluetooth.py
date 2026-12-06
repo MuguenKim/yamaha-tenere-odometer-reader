@@ -4,7 +4,7 @@ import asyncio
 import getpass
 
 from bleak import BleakClient
-from stream_odo import OdometerStream
+from reader.stream import OdometerStream
 
 RX = "6e400002-b5a3-f393-e0a9-e50e24dcca9e"
 TX = "6e400003-b5a3-f393-e0a9-e50e24dcca9e"

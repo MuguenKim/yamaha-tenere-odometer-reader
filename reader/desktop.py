@@ -6,7 +6,7 @@ import threading
 import tkinter as tk
 from tkinter import filedialog, ttk
 
-from tenere_odo import read_code, read_photo
+from reader.cli import read_code, read_photo
 
 
 def main():

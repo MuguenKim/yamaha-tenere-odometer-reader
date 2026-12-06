@@ -1,8 +1,8 @@
 import unittest
 
-from decode_odo import decode
-from read_odo import authentication
-from stream_odo import OdometerStream
+from reader.decode import decode
+from reader.bluetooth import authentication
+from reader.stream import OdometerStream
 
 
 class ReaderTests(unittest.TestCase):

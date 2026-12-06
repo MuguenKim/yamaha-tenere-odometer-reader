@@ -1,0 +1,1 @@
+"""Yamaha CCU odometer reader."""

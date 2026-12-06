@@ -7,7 +7,7 @@ import sys
 
 from bleak import BleakScanner
 from bleak.exc import BleakError
-from read_odo import authentication, read
+from reader.bluetooth import authentication, read
 
 ORDER = (7, 14, 20, 0, 12, 17, 6, 22, 2, 13, 10, 1, 16, 19, 8, 21, 23, 5, 15, 3, 9, 18, 4, 11)
 
@@ -21,7 +21,7 @@ def read_photo(path):
         from PIL import Image
         import zxingcpp
     except ImportError:
-        raise RuntimeError('Photo input needs the optional packages in requirements-photo.txt. See README.') from None
+        raise RuntimeError('Photo input needs the optional packages in reader/requirements-photo.txt. See README.') from None
     try:
         with Image.open(path, formats=('PNG', 'JPEG')) as photo:
             symbols = zxingcpp.read_barcodes(photo.convert('L'), formats=zxingcpp.BarcodeFormat.QRCode)

@@ -51,10 +51,10 @@ Use Python 3.10 or later. From the repository root, run the following in a virtu
 
 ```sh
 python -m pip install -r requirements.txt
-python tenere_odo.py
+python -m reader.cli
 ```
 
-For the desktop window, run `python desktop.py` with Tkinter installed. To enable QR photos, run `python -m pip install -r requirements-photo.txt`.
+For the desktop window, run `python -m reader.desktop` with Tkinter installed. To enable QR photos, run `python -m pip install -r reader/requirements-photo.txt`.
 
 ## 2. Live dashboard · Work in progress
 

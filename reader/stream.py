@@ -1,5 +1,5 @@
 """Find and decode odometer frames in a concatenated notification stream."""
-from decode_odo import decode
+from reader.decode import decode
 
 
 class OdometerStream:
