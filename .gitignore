@@ -1,0 +1,17 @@
+.venv/
+captures/
+__pycache__/
+
+/dist/
+/build/
+.DS_Store
+*.py[cod]
+/odometer_report.py
+*.jsonl
+*.jpg
+*.jpeg
+*.png
+*.zip
+.env
+/scan.py
+/listen.py

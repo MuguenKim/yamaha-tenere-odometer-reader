@@ -1,0 +1,3 @@
+-r requirements.txt
+-r requirements-photo.txt
+pyinstaller==6.22.3

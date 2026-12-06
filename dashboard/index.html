@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ténéré telemetry</title>
+<style>
+:root{color-scheme:dark;--bg:#111615;--panel:#1c2321;--line:#34413b;--text:#edf1e8;--muted:#99a99e;--accent:#d8f36a;--warm:#e5af79}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:'IBM Plex Mono',monospace}.wrap{max-width:1440px;margin:auto;padding:38px 48px 60px}header{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;border-bottom:1px solid var(--line);padding-bottom:25px}.brand{font:700 30px 'Barlow Condensed',sans-serif;letter-spacing:.04em}.brand span{color:var(--accent)}.meta,.label,.range,.sub{font-size:11px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}.status{display:flex;gap:10px;align-items:center;color:var(--warm);font-size:11px;text-transform:uppercase;letter-spacing:.08em}.dot{width:7px;height:7px;border-radius:50%;background:var(--warm)}.intro{display:flex;justify-content:space-between;align-items:end;padding:36px 0 24px;gap:20px}h1{font:600 clamp(38px,5vw,66px)/.9 'Barlow Condensed',sans-serif;text-transform:uppercase;margin:8px 0 0}.intro p{margin:0;text-align:right;line-height:1.6}.hero{display:grid;grid-template-columns:1.3fr 1fr;gap:2px;background:var(--line);border:1px solid var(--line)}.hero>div{background:var(--panel);padding:30px 34px}.number{font:600 clamp(54px,7vw,100px)/1 'Barlow Condensed',sans-serif;letter-spacing:-.025em;margin:18px 0}.unit{font:500 18px 'IBM Plex Mono',monospace;color:var(--muted);margin-left:8px}.odo .number{color:var(--accent)}.hero .range{border-top:1px solid var(--line);padding-top:15px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:var(--line);border:1px solid var(--line);border-top:0}.card{background:var(--panel);padding:25px 28px;min-height:155px}.value{font:600 45px/1 'Barlow Condensed',sans-serif;margin:16px 0 14px}.value .unit{font-size:13px}.footer{display:flex;justify-content:space-between;gap:25px;border-top:1px solid var(--line);margin-top:32px;padding-top:20px;color:var(--muted);font-size:11px;line-height:1.7}.footer strong{color:var(--text);font-weight:500}.notice{max-width:650px}.error{padding:24px;color:#ffb8a2}@media(max-width:760px){.wrap{padding:25px 20px}.intro{align-items:start;flex-direction:column}.intro p{text-align:left}.hero{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,1fr)}.footer{flex-direction:column}.hero>div{padding:24px}.card{padding:22px;min-height:140px}}@media(max-width:420px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body><main class="wrap"><header><div><div class="brand">TÉNÉRÉ <span>700</span></div><div class="meta">Telemetry lab / World Raid</div></div><div class="status"><span class="dot"></span> <span id="status">Connecting</span></div></header>
+<section class="intro"><div><div class="label">Motorcycle data</div><h1>Session overview</h1></div><p class="sub" id="session">Loading capture…</p></section>
+<div id="content"><div class="error">Loading telemetry…</div></div>
+<footer class="footer"><div class="notice"><strong>Reading the data</strong><br>Values come from the live Bluetooth connection. Sensor names and scales are provisional. Battery voltage is an estimated CCU value, not a battery health test.</div><div id="frames"></div></footer></main>
+<script>
+const definitions = {
+  odometer: ['Odometer', 'km', 1],
+  rpm: ['Engine speed', 'rpm', 0],
+  speed: ['Vehicle speed', 'km/h', 0],
+  coolant: ['Coolant temperature', '°C', 0],
+  intake: ['Intake air', '°C', 0],
+  battery: ['Battery voltage', 'V', 2],
+  throttle: ['Throttle position', '%', 1],
+};
+
+const element = id => document.getElementById(id);
+
+function metric(metrics, key, large = false) {
+  const [label, unit, decimals] = definitions[key];
+  const sample = metrics[key];
+  const format = value => value.toLocaleString('en-US', {
+    minimumFractionDigits: decimals, maximumFractionDigits: decimals,
+  });
+  const value = sample ? format(sample.latest) : '—';
+  const range = sample ? `Session range &nbsp; ${format(sample.min)} – ${format(sample.max)}` : '';
+  return `<div class="${key === 'odometer' ? 'odo' : 'card'}">
+    <div class="label">${label}</div>
+    <div class="${large ? 'number' : 'value'}">${value}<span class="unit">${unit}</span></div>
+    <div class="range">${range}</div></div>`;
+}
+
+function showStatus(status, live) {
+  element('status').textContent = status;
+  document.querySelector('.dot').style.background = live ? 'var(--accent)' : 'var(--warm)';
+  if (!live) {
+    element('session').textContent = 'Waiting for current motorcycle data';
+    element('content').textContent = '';
+    element('frames').textContent = '';
+  }
+}
+
+async function update() {
+  try {
+    const response = await fetch('/api/live', {cache: 'no-store'});
+    if (!response.ok) throw new Error();
+    const {status, updated, metrics} = await response.json();
+    const live = status === 'Live' && updated && Date.now() / 1000 - updated < 4;
+    showStatus(status === 'Live' && !live ? 'Signal stale' : status, live);
+    if (live) {
+      element('session').textContent = `Updated ${new Date(updated * 1000).toLocaleTimeString()} · Bluetooth`;
+      element('content').innerHTML = `<section class="hero">
+        ${metric(metrics, 'odometer', true)}${metric(metrics, 'rpm', true)}</section>
+        <section class="grid">${['speed', 'coolant', 'intake', 'battery', 'throttle']
+          .map(key => metric(metrics, key)).join('')}</section>`;
+      element('frames').textContent = 'Live CCU stream';
+    }
+  } catch {
+    showStatus('Disconnected', false);
+  } finally {
+    setTimeout(update, 1000);
+  }
+}
+update();
+</script></body></html>
