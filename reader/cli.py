@@ -7,7 +7,8 @@ import sys
 
 from bleak import BleakScanner
 from bleak.exc import BleakError
-from reader.bluetooth import authentication, read
+from reader.bluetooth import authentication, read, read_bike
+from reader.decode import format_power_on_time
 
 ORDER = (7, 14, 20, 0, 12, 17, 6, 22, 2, 13, 10, 1, 16, 19, 8, 21, 23, 5, 15, 3, 9, 18, 4, 11)
 
@@ -35,7 +36,10 @@ def read_photo(path):
 
 async def main(photo=None):
     qr = read_photo(photo) if photo else getpass.getpass('Enter the 24 digits from the CCU QR code: ').strip()
-    return await read_code(qr)
+    reading = await read_bike_code(qr)
+    if reading.power_on_seconds is not None:
+        print(f'ECU power-on time: {format_power_on_time(reading.power_on_seconds)}', flush=True)
+    return reading.mileage
 
 
 async def find_ccu(qr):
@@ -52,10 +56,20 @@ async def find_ccu(qr):
 
 
 async def read_code(qr):
+    target, frame = await prepare_read(qr)
+    return await read(target, frame, 30)
+
+
+async def read_bike_code(qr):
+    target, frame = await prepare_read(qr)
+    return await read_bike(target, frame, 30)
+
+
+async def prepare_read(qr):
     target, decoded = await find_ccu(qr)
     token = secrets.token_hex(16)
     print('Registering this reader may replace an existing pairing.', flush=True)
-    return await read(target, authentication(token, decoded[:14], decoded[14:20]), 30)
+    return target, authentication(token, decoded[:14], decoded[14:20])
 
 
 if __name__ == '__main__':

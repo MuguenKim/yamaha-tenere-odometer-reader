@@ -2,13 +2,21 @@
 import argparse
 import asyncio
 import getpass
+from dataclasses import dataclass
 
 from bleak import BleakClient
-from reader.stream import OdometerStream
+from reader.decode import ecu_power_on_seconds
+from reader.stream import OdometerStream, TelemetryStream
 
 RX = "6e400002-b5a3-f393-e0a9-e50e24dcca9e"
 TX = "6e400003-b5a3-f393-e0a9-e50e24dcca9e"
 ACK = bytes.fromhex("5a017f0101010023")
+
+
+@dataclass(frozen=True)
+class BikeReading:
+    mileage: float
+    power_on_seconds: int | None
 
 
 def authentication(token, ccu_id=None, passkey=None):
@@ -32,24 +40,40 @@ async def send_authentication(client, frame):
 
 
 async def read(identifier, frame, timeout):
+    return (await read_bike(identifier, frame, timeout, power_on_grace=0)).mileage
+
+
+async def read_bike(identifier, frame, timeout, *, power_on_grace=2):
     data = bytearray()
     stream = OdometerStream()
+    telemetry = TelemetryStream()
     found = asyncio.Event()
+    found_power_on = asyncio.Event()
     mileage_result = None
+    power_on_seconds = None
     acknowledged = False
 
     def receive(_, chunk):
-        nonlocal acknowledged, mileage_result
+        nonlocal acknowledged, mileage_result, power_on_seconds
         if not acknowledged:
             data.extend(chunk)
             acknowledged = ACK in data
             del data[:-(len(ACK) - 1)]
             if acknowledged:
                 print("Authentication acknowledged", flush=True)
-        for mileage in stream.feed(chunk):
-            print(f"Odometer: {mileage:,.1f} km", flush=True)
-            mileage_result = mileage
-            found.set()
+        if power_on_grace and not found_power_on.is_set():
+            for kind, groups in telemetry.feed(chunk):
+                if kind == 0x5B:
+                    power_on_seconds = ecu_power_on_seconds(groups)
+                    if power_on_seconds is not None:
+                        found_power_on.set()
+                        break
+        if not found.is_set():
+            readings = stream.feed(chunk)
+            if readings:
+                mileage_result = readings[0]
+                print(f"Odometer: {mileage_result:,.1f} km", flush=True)
+                found.set()
 
     async with BleakClient(identifier, timeout=30, pair=True) as client:
         await client.start_notify(TX, receive)
@@ -59,11 +83,17 @@ async def read(identifier, frame, timeout):
             await asyncio.wait_for(found.wait(), timeout)
         except asyncio.TimeoutError:
             raise RuntimeError("No odometer received. Authentication " + ("was acknowledged." if acknowledged else "was not acknowledged."))
+        else:
+            if power_on_grace and not found_power_on.is_set():
+                try:
+                    await asyncio.wait_for(found_power_on.wait(), power_on_grace)
+                except asyncio.TimeoutError:
+                    pass
         finally:
             if client.is_connected:
                 await client.stop_notify(TX)
 
-    return mileage_result
+    return BikeReading(mileage_result, power_on_seconds)
 
 
 if __name__ == "__main__":

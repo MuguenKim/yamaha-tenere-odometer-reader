@@ -1,26 +1,34 @@
 # Yamaha Ténéré 700 World Raid Odometer Reader
 
-Check the mileage of a used Yamaha Ténéré 700 World Raid by reading its odometer over Bluetooth from the bike’s Communication Control Unit (CCU). You can compare the reported distance with the dash, the seller’s listing and the service history. A mileage discrepancy is a reason to look closer.
+Read the mileage reported by a Yamaha Ténéré 700 World Raid over Bluetooth from a nearby laptop. Use the reading alongside the dash, seller’s listing and service history when looking at a used bike.
 
-## 1. Odometer reader
+**Tested on a 2022 Ténéré 700 World Raid using a Mac.** The other desktop builds and other Yamaha model years need real-bike reports. [Share a compatibility result](https://github.com/MuguenKim/yamaha-tenere-odometer-reader/issues/new?template=compatibility.md) if you try it.
 
-**Try it on your Yamaha.** The reader has only been tested on a **2022 Ténéré 700 World Raid** using a Mac. Other Yamaha models with a compatible CCU are expected to work and still need testing. Please share your model, year, operating system, and result in an issue. Keep your QR code and vehicle identifiers private.
+## Download the desktop reader
 
-Download the reader for your system from [GitHub Releases](https://github.com/MuguenKim/yamaha-tenere-odometer-reader/releases/latest). The desktop packages bundle Python and the reader’s dependencies.
+The installers from [GitHub Releases](https://github.com/MuguenKim/yamaha-tenere-odometer-reader/releases/latest) include Python and the reader’s dependencies.
 
-| Platform | Open |
+| Platform | Download and run |
 | --- | --- |
-| macOS · Apple silicon or Intel | Extract the ZIP and open **CCU Reader.app**. The build is ad-hoc signed and has no Apple notarization. |
-| Windows 11 · x64 | Run **CCU-Reader-windows-x64.exe**. The build is unsigned. |
-| Linux · x64 | Extract the tarball and run **CCU Reader**. The package targets Ubuntu 22.04 or newer with a graphical session and a running BlueZ service. |
+| macOS | [Apple silicon ZIP](https://github.com/MuguenKim/yamaha-tenere-odometer-reader/releases/latest/download/CCU-Reader-macos-arm64.zip) or [Intel ZIP](https://github.com/MuguenKim/yamaha-tenere-odometer-reader/releases/latest/download/CCU-Reader-macos-x64.zip). Extract and open **CCU Reader.app**. The build is ad-hoc signed and has no Apple notarization. |
+| Windows 11 | [Download the x64 executable](https://github.com/MuguenKim/yamaha-tenere-odometer-reader/releases/latest/download/CCU-Reader-windows-x64.exe). The build is unsigned. |
+| Linux | [Download the x64 tarball](https://github.com/MuguenKim/yamaha-tenere-odometer-reader/releases/latest/download/CCU-Reader-linux-x64.tar.gz). Extract it and run **CCU Reader**. The build targets Ubuntu 22.04 or newer with a graphical session and a running BlueZ service. |
 
-**What you need:** A nearby computer with Bluetooth Low Energy (BLE) and Bluetooth permission, and the 24-digit QR code on the bike’s CCU label or a clear JPEG or PNG of that label.
+## Read a bike
+
+You’ll need a laptop with Bluetooth Low Energy (BLE), Bluetooth permission for the app, and the 24 digits from the QR code on the bike’s Communication Control Unit (CCU). You can also use a clear JPEG or PNG of the label.
 
 1. Switch on the ignition with the engine off. Disconnect any other Bluetooth client from the motorcycle.
 2. Open the reader and enter the code or select the photo.
 3. Read the distance in kilometres. Registering the reader can replace an existing pairing.
 
-### How it works
+The development build also shows **ECU power-on time** when the bike sends the counter. It measures accumulated time with the ECU powered and can include time with the ignition on and the engine off.
+
+![A three-step walkthrough of the development build using sample mileage and ECU power-on time](docs/reader-walkthrough.gif)
+
+[Download the 20-second walkthrough (MP4)](docs/reader-walkthrough.mp4?raw=true)
+
+## How it works
 
 ```mermaid
 flowchart TB
@@ -45,7 +53,7 @@ flowchart TB
 
 The diagram shows the connection path. The CCU’s Bluetooth report is the source of the laptop reading. Which module permanently stores the lifetime total remains unverified.
 
-### Run from source
+## Run from source
 
 Use Python 3.10 or later. From the repository root, run the following in a virtual environment.
 
@@ -54,9 +62,9 @@ python -m pip install -r requirements.txt
 python -m reader.cli
 ```
 
-For the desktop window, run `python -m reader.desktop` with Tkinter installed. To enable QR photos, run `python -m pip install -r reader/requirements-photo.txt`.
+For the desktop window, run `python -m reader.desktop` with Tkinter installed. Select **Show example** to try the current development build without a bike. To enable QR photos, run `python -m pip install -r reader/requirements-photo.txt`.
 
-## 2. Live dashboard · Work in progress
+## Experimental live dashboard
 
 With the source dependencies installed, run `python -m dashboard.server`, enter the CCU code and open [the local dashboard](http://127.0.0.1:8765). It shows live distance and experimental sensor readings.
 

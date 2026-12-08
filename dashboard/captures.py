@@ -2,6 +2,13 @@
 import argparse
 import collections
 import json
+import sys
+from pathlib import Path
+
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from reader.stream import TelemetryStream
 
 FIELD_NAMES = ['engine_speed_high', 'engine_speed_low', 'vehicle_speed', 'injection_time',
                'ignition_timing', 'idle_control', 'battery_voltage', 'throttle_voltage',
@@ -12,51 +19,6 @@ FIELD_NAMES = ['engine_speed_high', 'engine_speed_low', 'vehicle_speed', 'inject
                'fuel_injection_fault_count', 'fault_code_high', 'fault_code_low', 'fuel_system_status',
                'engine_load', 'secondary_air', 'short_fuel_correction_bank1',
                'long_fuel_correction_bank1', 'short_fuel_correction_bank2', 'long_fuel_correction_bank2']
-
-
-class TelemetryStream:
-    """Parse complete messages and retain a possible partial header or payload."""
-
-    def __init__(self):
-        self.buffer = bytearray()
-
-    def feed(self, chunk):
-        data = self.buffer
-        data.extend(chunk)
-        position = 0
-        partial = None
-        result = []
-        while position < len(data):
-            if data[position] not in (0x55, 0x56, 0x59, 0x5A, 0x5B):
-                position += 1
-                continue
-            offset = position + 2
-            groups = {}
-            if position + 1 < len(data) and data[position + 1] > 20:
-                position += 1
-                continue
-            if position + 1 < len(data):
-                for _ in range(data[position + 1]):
-                    if offset + 3 > len(data):
-                        offset = len(data)
-                        break
-                    key = int.from_bytes(data[offset:offset + 2], 'big')
-                    length = data[offset + 2]
-                    offset += 3
-                    groups[key] = bytes(data[offset:offset + length])
-                    offset += length
-            end = offset + 2
-            if end > len(data):
-                if partial is None:
-                    partial = position
-            elif sum(data[position:end]) % 256 == 0:
-                result.append((data[position], groups))
-                position = end
-                partial = None
-                continue
-            position += 1
-        del data[:partial if partial is not None else position]
-        return result
 
 
 def frames(data):

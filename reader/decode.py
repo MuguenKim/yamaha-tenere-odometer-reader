@@ -2,6 +2,18 @@
 import argparse
 
 
+def ecu_power_on_seconds(groups):
+    value = groups.get(0xF1A1, b"")
+    if len(value) == 4 and value != b"\xff" * 4:
+        return int.from_bytes(value, "big")
+    return None
+
+
+def format_power_on_time(seconds):
+    hours, minutes = divmod(seconds // 60, 60)
+    return f"{hours:,} h {minutes:02d} min"
+
+
 def decode(frame):
     if len(frame) < 4 or frame[0] != 0x55 or sum(frame) % 256:
         raise ValueError("Invalid message type or checksum")
